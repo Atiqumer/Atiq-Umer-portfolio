@@ -82,7 +82,7 @@ export function Moments() {
                   onDragEnd={(e, info) => { if (front) onDragEnd(e, info); }}
                   whileDrag={{ cursor: "grabbing" }}
                 >
-                  <img src={m.src} alt={front ? m.alt : ""} width={m.w} height={m.h} draggable={false}
+                  <img src={m.src} alt={m.alt} width={m.w} height={m.h} draggable={false}
                     loading="lazy" decoding="async"
                     className="h-full w-full select-none object-cover" />
                 </motion.div>

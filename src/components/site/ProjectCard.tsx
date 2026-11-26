@@ -14,7 +14,7 @@ export function ProjectCard({ project, height }: { project: Project; height: num
       <a ref={ref} href={primary?.href} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className={`relative block overflow-hidden ${project.contain ? "bg-art-ink" : "bg-ink"}`} style={{ minHeight: height * 0.62 }}>
         {project.image ? <motion.img
           src={project.image}
-          alt=""
+          alt={`${project.title} project ${project.artwork ? "artwork" : "website screenshot"}`}
           width={1024}
           height={768}
           loading="lazy"

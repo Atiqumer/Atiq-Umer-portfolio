@@ -11,8 +11,21 @@ import { Experience } from "./Experience";
 import { Skills } from "./Skills";
 import { Moments } from "./Moments";
 import { ContactCTA } from "./ContactCTA";
+import { Testimonials } from "./Testimonials";
+import type { TestimonialTransition } from "@/data/testimonials";
 
-type Props = { y: MotionValue<number>; width: number; screenH: number; onNav: (id: NavId) => void; ariaHidden?: boolean };
+type Props = {
+  y: MotionValue<number>;
+  width: number;
+  screenH: number;
+  onNav: (id: NavId) => void;
+  testimonialIndex: number;
+  testimonialTransition: TestimonialTransition | null;
+  testimonialDragX: MotionValue<number>;
+  onTestimonialIndexChange: (index: number) => void;
+  onTestimonialTransitionComplete: (id: number) => void;
+  ariaHidden?: boolean;
+};
 
 /** The full unfolded-screen website; rendered once per screen half. Client-focused order: offer → proof → trust → contact. */
 const FOCUSABLE = "a[href],button,input,textarea,select,[tabindex],.marquee";
@@ -51,14 +64,15 @@ function useMirror(ariaHidden?: boolean) {
   return mirrorRef;
 }
 
-export const ScreenContent = forwardRef<HTMLDivElement, Props>(function ScreenContent({ y, width, screenH, onNav, ariaHidden }, ref) {
+export const ScreenContent = forwardRef<HTMLDivElement, Props>(function ScreenContent({ y, width, screenH, onNav, testimonialIndex, testimonialTransition, testimonialDragX, onTestimonialIndexChange, onTestimonialTransitionComplete, ariaHidden }, ref) {
   const mirrorRef = useMirror(ariaHidden);
   return (
     <ScreenCtx.Provider value={{ y, screenH }}>
     <div ref={ariaHidden ? mirrorRef : ref} data-screen-root aria-hidden={ariaHidden} className="@container relative bg-screen-dark" style={{ width }}>
-      <Hero onNav={onNav} height={screenH} />
+      <Hero onNav={onNav} height={screenH} {...(ariaHidden ? { ariaHidden: true } : {})} />
       <Services onNav={onNav} />
       <SelectedWork height={screenH * 0.92} />
+      <Testimonials currentIndex={testimonialIndex} transition={testimonialTransition} dragX={testimonialDragX} onIndexChange={onTestimonialIndexChange} {...(ariaHidden ? {} : { onTransitionComplete: onTestimonialTransitionComplete })} />
       <About />
       <Experience />
       <Moments />

@@ -1,7 +1,8 @@
-import { motion, useMotionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BEZEL, RIM, useDeviceSize, type ViewportSeed } from "@/hooks/useDeviceSize";
 import type { NavId } from "@/data/services";
+import { beginTestimonialTransition, completeTestimonialTransition, testimonials, type TestimonialTransition } from "@/data/testimonials";
 import { ScreenContent } from "./ScreenContent";
 import { offsetWithinScreen } from "./screen-context";
 import { LockScreen } from "./LockScreen";
@@ -49,10 +50,30 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
   const [frame, setFrame] = useState<FrameColor>("silver");
   const [phase, setPhase] = useState<"lock" | "open" | "call">("lock");
   const [active, setActive] = useState<NavId>("home");
+  const [testimonialIndex, setTestimonialIndex] = useState(0);
+  const [testimonialTransition, setTestimonialTransition] = useState<TestimonialTransition | null>(null);
+  const testimonialDragX = useMotionValue(0);
+  const testimonialIndexRef = useRef(0);
+  const testimonialTransitionId = useRef(0);
+  const reducedMotion = useReducedMotion() ?? false;
   const open = phase === "open";
   const coverRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<Element | null>(null);
+
+  const onTestimonialIndexChange = useCallback((nextIndex: number) => {
+    const currentIndex = testimonialIndexRef.current;
+    if (nextIndex === currentIndex || !testimonials.length) return;
+    const update = beginTestimonialTransition(currentIndex, nextIndex, testimonialDragX.get(), testimonials.length, ++testimonialTransitionId.current, reducedMotion, Math.max(360, window.innerWidth * 0.75));
+    testimonialIndexRef.current = update.currentIndex;
+    testimonialDragX.set(0);
+    setTestimonialIndex(update.currentIndex);
+    setTestimonialTransition(update.transition);
+  }, [reducedMotion, testimonialDragX]);
+
+  const onTestimonialTransitionComplete = useCallback((id: number) => {
+    setTestimonialTransition((transition) => completeTestimonialTransition(transition, id));
+  }, []);
 
   // Track keyboard focus so that when folding/unfolding makes it inert, it moves to the now-active side instead of being lost.
   useEffect(() => {
@@ -216,7 +237,7 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
             <motion.div className="absolute bottom-0 right-0 border-[3px] border-frame bg-bezel" style={{ width: bGeometry.width, height: bGeometry.height, ...bBorder, borderRadius: bRadiusMv, boxShadow: SHADOW }}>
               <motion.div inert={!open} className="absolute overflow-hidden" style={{ inset: bInset, borderRadius: bScreenRMv }}>
                 <motion.div className="absolute" style={{ ...bOffset, y }}>
-                  <ScreenContent ref={contentRef} y={y} width={contentW} screenH={screenH} onNav={onNav} />
+                  <ScreenContent ref={contentRef} y={y} width={contentW} screenH={screenH} onNav={onNav} testimonialIndex={testimonialIndex} testimonialTransition={testimonialTransition} testimonialDragX={testimonialDragX} onTestimonialIndexChange={onTestimonialIndexChange} onTestimonialTransitionComplete={onTestimonialTransitionComplete} />
                 </motion.div>
                 {side && phase !== "call" && <StatusBar side="right" />}
                 <motion.div className="pointer-events-none absolute inset-0 bg-ink" style={{ opacity: crease }} />
@@ -237,7 +258,7 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
               <motion.div inert={!open} className="absolute inset-0 border-[3px] border-frame bg-bezel [backface-visibility:hidden]" style={{ ...aBorder, borderRadius: aRadiusMv, opacity: aFrontOpacity }}>
                 <div className="absolute overflow-hidden" style={{ inset: aInset, borderRadius: aScreenR }}>
                   <motion.div className="absolute left-0 top-0" style={{ y }}>
-                    <ScreenContent y={y} width={contentW} screenH={screenH} onNav={onNav} ariaHidden />
+                    <ScreenContent y={y} width={contentW} screenH={screenH} onNav={onNav} testimonialIndex={testimonialIndex} testimonialTransition={testimonialTransition} testimonialDragX={testimonialDragX} onTestimonialIndexChange={onTestimonialIndexChange} onTestimonialTransitionComplete={onTestimonialTransitionComplete} ariaHidden />
                   </motion.div>
                   <StatusBar side={side ? "left" : "both"} />
                   <motion.div className="pointer-events-none absolute inset-0 bg-ink" style={{ opacity: crease }} />

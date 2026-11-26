@@ -3,7 +3,8 @@ import { Portrait } from "./Portrait";
 import { GITHUB, LINKEDIN, type NavId } from "@/data/services";
 import { GithubIcon, LinkedinIcon } from "./BrandIcons";
 
-export function Hero({ onNav, height }: { onNav: (id: NavId) => void; height: number }) {
+export function Hero({ onNav, height, ariaHidden = false }: { onNav: (id: NavId) => void; height: number; ariaHidden?: boolean }) {
+  const Headline = ariaHidden ? "p" : "h2";
   return (
     <section data-section="home" className="flex flex-col bg-paper @2xl:grid @2xl:grid-cols-2" style={{ minHeight: height }}>
       <div className="relative order-first min-h-[62cqw] flex-1 overflow-hidden @2xl:hidden"><Portrait /></div>
@@ -16,9 +17,9 @@ export function Hero({ onNav, height }: { onNav: (id: NavId) => void; height: nu
           </p>
         </Reveal>
         <div className="mt-[4cqw] @2xl:mt-auto">
-          <h1 className="t-hero text-ink">
+          <Headline className="t-hero text-ink">
             <MaskLine>I build</MaskLine><MaskLine delay={0.06}>intelligent</MaskLine><MaskLine delay={0.12}>digital products.</MaskLine>
-          </h1>
+          </Headline>
           <Reveal delay={0.2}>
             <p className="t-lead mt-[3cqw] max-w-[34ch] text-muted-foreground @2xl:mt-[1.6cqw]">
               AI apps, Python backends and modern web products.
