@@ -36,7 +36,7 @@ describe("Testimonials", () => {
       <Testimonials {...props} />,
     );
 
-    expect(html).toContain("[ Kind words ]");
+    expect(html).toContain("KIND WORDS.");
     expect(html).toContain("Aqsa Mehboob");
     expect(html).toContain("LinkedIn recommendations summarized for brevity.");
     expect(html).toContain('aria-label="Pause automatic testimonials"');
@@ -45,6 +45,7 @@ describe("Testimonials", () => {
     expect(html.match(/data-card-layer="front"/g) ?? []).toHaveLength(1);
     expect(html.match(/data-testid="testimonial-background-card"/g) ?? []).toHaveLength(2);
     expect(html.match(/data-testid="testimonial-readable-card"/g) ?? []).toHaveLength(1);
+    expect(html.match(/data-testid="testimonial-paper-strap"/g) ?? []).toHaveLength(1);
     expect(html).not.toContain('data-testid="testimonial-outgoing-card"');
   });
 
@@ -59,13 +60,13 @@ describe("Testimonials", () => {
     expect(html.match(/data-testid="testimonial-background-card"/g) ?? []).toHaveLength(2);
   });
 
-  it("autoplays once after four seconds and resets the timer after a parent index change", () => {
+  it("autoplays once after three seconds and resets the timer after a parent index change", () => {
     vi.useFakeTimers();
     const offsetHeight = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(320);
     const onIndexChange = vi.fn();
     const view = renderDeck({ onIndexChange });
 
-    act(() => { vi.advanceTimersByTime(3999); });
+    act(() => { vi.advanceTimersByTime(2999); });
     expect(onIndexChange).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(1); });
     expect(onIndexChange).toHaveBeenCalledWith(1);
@@ -75,7 +76,7 @@ describe("Testimonials", () => {
         <Testimonials {...props} currentIndex={1} onIndexChange={onIndexChange} />
       </ScreenCtx.Provider>,
     );
-    act(() => { vi.advanceTimersByTime(3999); });
+    act(() => { vi.advanceTimersByTime(2999); });
     expect(onIndexChange).toHaveBeenCalledTimes(1);
     act(() => { vi.advanceTimersByTime(1); });
     expect(onIndexChange).toHaveBeenLastCalledWith(2);
@@ -110,7 +111,7 @@ describe("Testimonials", () => {
       </ScreenCtx.Provider>,
     );
 
-    for (let index = 0; index < 20; index += 1) act(() => { vi.advanceTimersByTime(4000); });
+    for (let index = 0; index < 20; index += 1) act(() => { vi.advanceTimersByTime(3000); });
     expect(screen.getByText("Recommendation 3 of 3: Aleeza Younas")).toBeInTheDocument();
 
     view.unmount();
