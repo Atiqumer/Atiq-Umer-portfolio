@@ -14,8 +14,8 @@ export function About() {
   const [ref, shown] = useScreenReveal<HTMLDivElement>();
   return (
     <section data-section="about" className="bg-screen-dark px-[6cqw] py-[12cqw] text-paper @2xl:px-[3.5cqw] @2xl:py-[4.5cqw]">
-      <div className="grid gap-[7cqw] @2xl:grid-cols-[0.75fr_1fr] @2xl:items-stretch @2xl:gap-[4cqw]">
-        <div ref={ref} className="relative aspect-[4/5] overflow-hidden rounded-[22px] @2xl:aspect-[4/5] @2xl:self-start">
+      <div className="grid gap-[7cqw] @2xl:grid-cols-[min-content_1fr] @2xl:items-start @2xl:gap-[4cqw]">
+        <div ref={ref} className="relative mx-auto size-[min(58cqw,16rem)] shrink-0 overflow-hidden rounded-full @2xl:mx-0 @2xl:size-[clamp(11rem,18cqw,16rem)]">
           <motion.div className="absolute inset-0" initial={{ clipPath: "inset(100% 0 0 0)" }} animate={{ clipPath: shown ? "inset(0% 0 0 0)" : "inset(100% 0 0 0)" }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}>
             <motion.img src={ABOUT_PORTRAIT_URL} alt="Atiq Umer, front-facing portrait" loading="lazy" initial={{ scale: 1.12 }} animate={{ scale: shown ? 1 : 1.12 }} transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1] }}
               className="h-full w-full object-cover object-[50%_25%]" />

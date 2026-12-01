@@ -2,13 +2,13 @@ import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScrol
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BEZEL, RIM, useDeviceSize, type ViewportSeed } from "@/hooks/useDeviceSize";
 import type { NavId } from "@/data/services";
-import { beginTestimonialTransition, completeTestimonialTransition, testimonials, type TestimonialTransition } from "@/data/testimonials";
+import { beginTestimonialShuffle, testimonials, type TestimonialShuffle } from "@/data/testimonials";
 import { ScreenContent } from "./ScreenContent";
 import { offsetWithinScreen } from "./screen-context";
 import { LockScreen } from "./LockScreen";
 import { IncomingCall } from "./IncomingCall";
 import { BottomNav, StatusBar } from "./BottomNav";
-import { SiteChrome, type StageStyle, type FrameColor } from "./SiteChrome";
+import { SiteChrome } from "./SiteChrome";
 
 /** Scroll timeline, as fractions of the pinned section. */
 const T = { unfoldEnd: 0.07, scrollStart: 0.1, scrollEnd: 0.86, foldStart: 0.88, foldEnd: 0.95, contact: 0.985 };
@@ -33,7 +33,7 @@ export function getHeroNameEntrance(direction: "left" | "right") {
 export function getStaticHalfGeometry(side: boolean, W: number, H: number) {
   return side
     ? { width: W + 1, height: H, contentOffset: { left: -(W - RIM - BEZEL) + 1, top: 0 } }
-    : { width: W, height: H / 2, contentOffset: { left: 0, top: -(H / 2 - RIM - BEZEL) } };
+    : { width: W, height: H / 2 + 1, contentOffset: { left: 0, top: -(H / 2 - RIM - BEZEL) + 1 } };
 }
 
 function HeroName({ direction, children }: { direction: "left" | "right"; children: string }) {
@@ -46,15 +46,14 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
   const side = axis === "side";
   const sectionRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [style, setStyle] = useState<StageStyle>("basic");
-  const [frame, setFrame] = useState<FrameColor>("silver");
   const [phase, setPhase] = useState<"lock" | "open" | "call">("lock");
   const [active, setActive] = useState<NavId>("home");
   const [testimonialIndex, setTestimonialIndex] = useState(0);
-  const [testimonialTransition, setTestimonialTransition] = useState<TestimonialTransition | null>(null);
-  const testimonialDragX = useMotionValue(0);
+  const [testimonialShuffle, setTestimonialShuffle] = useState<TestimonialShuffle | null>(null);
+  const [testimonialManuallyPaused, setTestimonialManuallyPaused] = useState(false);
+  const [testimonialInteractions, setTestimonialInteractions] = useState({ primaryHover: false, mirrorHover: false, primaryFocus: false, mirrorFocus: false });
   const testimonialIndexRef = useRef(0);
-  const testimonialTransitionId = useRef(0);
+  const testimonialShuffleId = useRef(0);
   const reducedMotion = useReducedMotion() ?? false;
   const open = phase === "open";
   const coverRef = useRef<HTMLDivElement>(null);
@@ -64,16 +63,21 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
   const onTestimonialIndexChange = useCallback((nextIndex: number) => {
     const currentIndex = testimonialIndexRef.current;
     if (nextIndex === currentIndex || !testimonials.length) return;
-    const update = beginTestimonialTransition(currentIndex, nextIndex, testimonialDragX.get(), testimonials.length, ++testimonialTransitionId.current, reducedMotion, Math.max(360, window.innerWidth * 0.75));
+    const update = beginTestimonialShuffle(currentIndex, nextIndex, testimonials.length, ++testimonialShuffleId.current, reducedMotion);
     testimonialIndexRef.current = update.currentIndex;
-    testimonialDragX.set(0);
     setTestimonialIndex(update.currentIndex);
-    setTestimonialTransition(update.transition);
-  }, [reducedMotion, testimonialDragX]);
+    setTestimonialShuffle(update.shuffle);
+  }, [reducedMotion]);
 
-  const onTestimonialTransitionComplete = useCallback((id: number) => {
-    setTestimonialTransition((transition) => completeTestimonialTransition(transition, id));
+  const onTestimonialShuffleSettled = useCallback((id: number) => {
+    setTestimonialShuffle((shuffle) => shuffle?.id === id ? null : shuffle);
   }, []);
+
+  const onTestimonialInteractionChange = useCallback((copy: "primary" | "mirror", type: "hover" | "focus", value: boolean) => {
+    const key = `${copy}${type === "hover" ? "Hover" : "Focus"}` as keyof typeof testimonialInteractions;
+    setTestimonialInteractions((interactions) => interactions[key] === value ? interactions : { ...interactions, [key]: value });
+  }, []);
+  const testimonialInteractionPaused = Object.values(testimonialInteractions).some(Boolean);
 
   // Track keyboard focus so that when folding/unfolding makes it inert, it moves to the now-active side instead of being lost.
   useEffect(() => {
@@ -206,14 +210,9 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
   const half = { width: halfW, height: halfH };
 
   return (
-    <div ref={sectionRef} data-style={style} data-frame={frame} className="relative" style={{ height: side ? "950vh" : "1380vh" }}>
+    <div ref={sectionRef} className="relative" style={{ height: side ? "950vh" : "1380vh" }}>
       <div className="sticky top-0 h-screen w-full overflow-hidden">
         <div className="stage-bg absolute inset-0" />
-        {style === "orbit" && (
-          <div aria-hidden className="absolute inset-0">
-            {[1.1, 1.6, 2.2].map((m) => <span key={m} className="orbit-ring" style={{ width: H * m, height: H * m }} />)}
-          </div>
-        )}
 
         {/* Oversized split name behind the device */}
         {side ? (
@@ -228,7 +227,7 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
           </div>
         )}
 
-        <SiteChrome style={style} setStyle={setStyle} frame={frame} setFrame={setFrame} onHome={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
+        <SiteChrome onHome={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
 
         {/* The foldable device */}
         <div className="absolute left-1/2 -translate-x-1/2" style={{ top }}>
@@ -237,7 +236,7 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
             <motion.div className="absolute bottom-0 right-0 border-[3px] border-frame bg-bezel" style={{ width: bGeometry.width, height: bGeometry.height, ...bBorder, borderRadius: bRadiusMv, boxShadow: SHADOW }}>
               <motion.div inert={!open} className="absolute overflow-hidden" style={{ inset: bInset, borderRadius: bScreenRMv }}>
                 <motion.div className="absolute" style={{ ...bOffset, y }}>
-                  <ScreenContent ref={contentRef} y={y} width={contentW} screenH={screenH} onNav={onNav} testimonialIndex={testimonialIndex} testimonialTransition={testimonialTransition} testimonialDragX={testimonialDragX} onTestimonialIndexChange={onTestimonialIndexChange} onTestimonialTransitionComplete={onTestimonialTransitionComplete} />
+                  <ScreenContent ref={contentRef} y={y} width={contentW} screenH={screenH} onNav={onNav} testimonialIndex={testimonialIndex} testimonialShuffle={testimonialShuffle} onTestimonialIndexChange={onTestimonialIndexChange} onTestimonialShuffleSettled={onTestimonialShuffleSettled} testimonialManuallyPaused={testimonialManuallyPaused} onTestimonialManualPauseChange={setTestimonialManuallyPaused} testimonialInteractionPaused={testimonialInteractionPaused} onTestimonialInteractionChange={onTestimonialInteractionChange} />
                 </motion.div>
                 {side && phase !== "call" && <StatusBar side="right" />}
                 <motion.div className="pointer-events-none absolute inset-0 bg-ink" style={{ opacity: crease }} />
@@ -258,7 +257,7 @@ export function PhoneExperience({ initialViewport }: { initialViewport: Viewport
               <motion.div inert={!open} className="absolute inset-0 border-[3px] border-frame bg-bezel [backface-visibility:hidden]" style={{ ...aBorder, borderRadius: aRadiusMv, opacity: aFrontOpacity }}>
                 <div className="absolute overflow-hidden" style={{ inset: aInset, borderRadius: aScreenR }}>
                   <motion.div className="absolute left-0 top-0" style={{ y }}>
-                    <ScreenContent y={y} width={contentW} screenH={screenH} onNav={onNav} testimonialIndex={testimonialIndex} testimonialTransition={testimonialTransition} testimonialDragX={testimonialDragX} onTestimonialIndexChange={onTestimonialIndexChange} onTestimonialTransitionComplete={onTestimonialTransitionComplete} ariaHidden />
+                    <ScreenContent y={y} width={contentW} screenH={screenH} onNav={onNav} testimonialIndex={testimonialIndex} testimonialShuffle={testimonialShuffle} onTestimonialIndexChange={onTestimonialIndexChange} onTestimonialShuffleSettled={onTestimonialShuffleSettled} testimonialManuallyPaused={testimonialManuallyPaused} onTestimonialManualPauseChange={setTestimonialManuallyPaused} testimonialInteractionPaused={testimonialInteractionPaused} onTestimonialInteractionChange={onTestimonialInteractionChange} ariaHidden />
                   </motion.div>
                   <StatusBar side={side ? "left" : "both"} />
                   <motion.div className="pointer-events-none absolute inset-0 bg-ink" style={{ opacity: crease }} />

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { useMotionValue, useMotionValueEvent, type MotionValue } from "framer-motion";
 
 /**
@@ -41,4 +41,25 @@ export function useScreenReveal<T extends HTMLElement>(threshold = 0.88): [RefOb
   const fallback = useMotionValue(0);
   useMotionValueEvent(ctx?.y ?? fallback, "change", check);
   return [ref, shown];
+}
+
+/**
+ * Reports whether an element is presently within the clipped phone screen.
+ * It uses the shared scroll MotionValue rather than IntersectionObserver so the
+ * primary and mirrored screen copies agree while a half is transformed in 3D.
+ */
+export function useScreenVisibility<T extends HTMLElement>(): [RefObject<T | null>, boolean] {
+  const ctx = useContext(ScreenCtx);
+  const ref = useRef<T>(null);
+  const [visible, setVisible] = useState(false);
+  const check = useCallback((y: number) => {
+    const el = ref.current;
+    if (!el || !ctx) return;
+    const top = offsetWithinScreen(el) + y;
+    setVisible(top < ctx.screenH && top + el.offsetHeight > 0);
+  }, [ctx]);
+  useEffect(() => { if (ctx) check(ctx.y.get()); }, [check, ctx]);
+  const fallback = useMotionValue(0);
+  useMotionValueEvent(ctx?.y ?? fallback, "change", check);
+  return [ref, visible];
 }

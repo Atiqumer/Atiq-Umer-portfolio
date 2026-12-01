@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { beginTestimonialTransition, completeTestimonialTransition, getTestimonialDeckDirection, getTestimonialDeckIndex, testimonials } from "./testimonials";
+import { beginTestimonialShuffle, canAutoplayTestimonials, getTestimonialBackgroundIndexes, getTestimonialDeckIndex, testimonials } from "./testimonials";
 
 describe("testimonials", () => {
   it("keeps the three verified LinkedIn recommendation summaries in typed data", () => {
@@ -18,34 +18,32 @@ describe("testimonials", () => {
     expect(getTestimonialDeckIndex(4, 1, 5)).toBe(0);
     expect(getTestimonialDeckIndex(0, -1, 6)).toBe(5);
     expect(getTestimonialDeckIndex(0, 1, 0)).toBe(0);
+    expect(getTestimonialBackgroundIndexes(0, 5)).toEqual([1, 2]);
+    expect(getTestimonialBackgroundIndexes(5, 6)).toEqual([0, 1]);
+    expect(getTestimonialBackgroundIndexes(0, 1)).toEqual([]);
   });
 
-  it("only dismisses a card after a deliberate horizontal drag or fling", () => {
-    expect(getTestimonialDeckDirection(-69, 0)).toBe(1);
-    expect(getTestimonialDeckDirection(0, -481)).toBe(1);
-    expect(getTestimonialDeckDirection(69, 0)).toBe(-1);
-    expect(getTestimonialDeckDirection(0, 481)).toBe(-1);
-    expect(getTestimonialDeckDirection(32, 200)).toBe(0);
-  });
-
-  it("advances the active testimonial before animation cleanup can occur", () => {
-    expect(beginTestimonialTransition(0, 1, 0, 3, 1, false, 640)).toEqual({
+  it("advances the active testimonial before visual shuffle cleanup can occur", () => {
+    expect(beginTestimonialShuffle(0, 1, 3, 1, false)).toEqual({
       currentIndex: 1,
-      transition: { id: 1, outgoingIndex: 0, direction: -1, startX: 0, exitX: -640 },
+      shuffle: { id: 1, outgoingIndex: 0, direction: -1 },
     });
-    expect(beginTestimonialTransition(1, 0, 0, 3, 2, false, 640)).toEqual({
+    expect(beginTestimonialShuffle(1, 0, 3, 2, false)).toEqual({
       currentIndex: 0,
-      transition: { id: 2, outgoingIndex: 1, direction: 1, startX: 0, exitX: 640 },
+      shuffle: { id: 2, outgoingIndex: 1, direction: 1 },
     });
-    expect(beginTestimonialTransition(0, 1, -84, 3, 3, true, 640)).toEqual({
+    expect(beginTestimonialShuffle(0, 1, 3, 3, true)).toEqual({
       currentIndex: 1,
-      transition: null,
+      shuffle: null,
     });
   });
 
-  it("does not let stale completion callbacks clear a newer outgoing card", () => {
-    const activeTransition = { id: 7, outgoingIndex: 1, direction: -1 as const, startX: 0, exitX: -640 };
-    expect(completeTestimonialTransition(activeTransition, 6)).toEqual(activeTransition);
-    expect(completeTestimonialTransition(activeTransition, 7)).toBeNull();
+  it("only enables autoplay when a visible, unpaused deck can move", () => {
+    expect(canAutoplayTestimonials({ total: 3, visible: true, documentHidden: false, hovering: false, focusWithin: false, manuallyPaused: false, reducedMotion: false })).toBe(true);
+    expect(canAutoplayTestimonials({ total: 1, visible: true, documentHidden: false, hovering: false, focusWithin: false, manuallyPaused: false, reducedMotion: false })).toBe(false);
+    expect(canAutoplayTestimonials({ total: 3, visible: false, documentHidden: false, hovering: false, focusWithin: false, manuallyPaused: false, reducedMotion: false })).toBe(false);
+    expect(canAutoplayTestimonials({ total: 3, visible: true, documentHidden: true, hovering: false, focusWithin: false, manuallyPaused: false, reducedMotion: false })).toBe(false);
+    expect(canAutoplayTestimonials({ total: 3, visible: true, documentHidden: false, hovering: false, focusWithin: false, manuallyPaused: true, reducedMotion: false })).toBe(false);
+    expect(canAutoplayTestimonials({ total: 3, visible: true, documentHidden: false, hovering: false, focusWithin: false, manuallyPaused: false, reducedMotion: true })).toBe(false);
   });
 });

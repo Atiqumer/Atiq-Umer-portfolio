@@ -147,10 +147,6 @@
   --screen-dark: oklch(0.15 0 0);
   --bezel: oklch(0.13 0 0);
   --frame: oklch(0.86 0.006 84);
-  --frame-silver: oklch(0.86 0.006 84);
-  --frame-graphite: oklch(0.36 0.004 260);
-  --frame-rose: oklch(0.74 0.09 35);
-  --frame-sage: oklch(0.76 0.04 140);
   --call-green: oklch(0.72 0.19 148);
   --proj-blue: oklch(0.52 0.2 264);
   --proj-amber: oklch(0.7 0.17 50);
@@ -160,13 +156,7 @@
   --proj-red: oklch(0.5 0.19 28);
   --proj-teal: oklch(0.32 0.05 200);
   --proj-sage: oklch(0.55 0.04 150);
-  --glow: oklch(0.85 0.09 55 / 60%);
 }
-
-[data-frame="silver"] { --frame: var(--frame-silver); }
-[data-frame="graphite"] { --frame: var(--frame-graphite); }
-[data-frame="rose"] { --frame: var(--frame-rose); }
-[data-frame="sage"] { --frame: var(--frame-sage); }
 
 @layer base {
   * { border-color: var(--color-border); }
@@ -180,22 +170,12 @@
 
 .font-display { font-family: var(--font-display); font-weight: 900; line-height: 0.86; text-transform: uppercase; }
 
-[data-style="glow"] .stage-bg {
-  background: radial-gradient(55% 60% at 50% 50%, var(--glow), transparent 70%);
-}
-.orbit-ring {
-  position: absolute; left: 50%; top: 50%;
-  border: 1px dashed color-mix(in oklab, var(--ink) 20%, transparent);
-  border-radius: 9999px;
-  animation: orbit-spin 60s linear infinite;
-}
-@keyframes orbit-spin { from { transform: translate(-50%, -50%) rotate(0) } to { transform: translate(-50%, -50%) rotate(360deg); } }
 @keyframes ring-pulse { 0% { transform: scale(1); opacity: .45 } 100% { transform: scale(1.8); opacity: 0 } }
 .ring-pulse { animation: ring-pulse 2s ease-out infinite; }
 @keyframes hint-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
 .hint-bob { animation: hint-bob 2.2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-ring, .ring-pulse, .hint-bob { animation: none; }
+  .ring-pulse, .hint-bob { animation: none; }
 }
 
 /* Technology marquee: pure CSS transform loop over two identical copies. */

@@ -10,12 +10,20 @@ export type Testimonial = {
   profileUrl?: string;
 };
 
-export type TestimonialTransition = {
+export type TestimonialShuffle = {
   id: number;
   outgoingIndex: number;
   direction: 1 | -1;
-  startX: number;
-  exitX: number;
+};
+
+export type TestimonialAutoplayState = {
+  total: number;
+  visible: boolean;
+  documentHidden: boolean;
+  hovering: boolean;
+  focusWithin: boolean;
+  manuallyPaused: boolean;
+  reducedMotion: boolean;
 };
 
 /** Summaries of genuine LinkedIn recommendations, kept separate from the deck UI. */
@@ -54,23 +62,32 @@ export function getTestimonialDeckIndex(index: number, direction: 1 | -1, count:
   return (index + direction + count) % count;
 }
 
-export function getTestimonialDeckDirection(offsetX: number, velocityX: number): 1 | -1 | 0 {
-  if (offsetX < -68 || velocityX < -480) return 1;
-  if (offsetX > 68 || velocityX > 480) return -1;
-  return 0;
+/** Keep the deck visually light regardless of how many recommendations are added later. */
+export function getTestimonialBackgroundIndexes(index: number, count: number, maxVisible = 2) {
+  if (!count) return [];
+  return Array.from({ length: Math.min(maxVisible, Math.max(0, count - 1)) }, (_, depth) => (index + depth + 1) % count);
 }
 
-/** Advances the semantic active card immediately; animation only removes the outgoing visual card. */
-export function beginTestimonialTransition(currentIndex: number, nextIndex: number, startX: number, count: number, id: number, reducedMotion: boolean, exitDistance = 640) {
-  const delta = (nextIndex - currentIndex + count) % count;
-  const direction: 1 | -1 = startX < 0 || (startX === 0 && delta <= count / 2) ? -1 : 1;
+function getShuffleDirection(currentIndex: number, nextIndex: number, count: number): 1 | -1 {
+  const forwardDistance = (nextIndex - currentIndex + count) % count;
+  return forwardDistance > 0 && forwardDistance <= count / 2 ? -1 : 1;
+}
+
+/** The active recommendation updates synchronously; animation only decorates the previous card's exit. */
+export function beginTestimonialShuffle(currentIndex: number, nextIndex: number, count: number, id: number, reducedMotion: boolean) {
   return {
     currentIndex: nextIndex,
-    transition: reducedMotion ? null : { id, outgoingIndex: currentIndex, direction, startX, exitX: direction * exitDistance },
+    shuffle: reducedMotion ? null : { id, outgoingIndex: currentIndex, direction: getShuffleDirection(currentIndex, nextIndex, count) },
   };
 }
 
-/** Ignore completion notifications from an animation superseded by newer navigation. */
-export function completeTestimonialTransition(transition: TestimonialTransition | null, id: number) {
-  return transition?.id === id ? null : transition;
+/** Autoplay never runs while a visitor, browser, or motion preference asks it to pause. */
+export function canAutoplayTestimonials(state: TestimonialAutoplayState) {
+  return state.total > 1
+    && state.visible
+    && !state.documentHidden
+    && !state.hovering
+    && !state.focusWithin
+    && !state.manuallyPaused
+    && !state.reducedMotion;
 }

@@ -10,10 +10,10 @@ export function Experience() {
           <h2 className="t-h2 mt-[2cqw] @2xl:mt-[0.8cqw]"><MaskLine>Where I've worked.</MaskLine></h2>
         </div>
       </div>
-      <ol className="mt-[6cqw] border-b border-ink/15 @2xl:mt-[2.5cqw]">
+      <ol className="mt-[6cqw] border-b border-transparent @2xl:mt-[2.5cqw] @2xl:border-ink/15">
         {experience.map((e, i) => (
           <Reveal key={e.company} delay={i * 0.06} y={14}>
-            <li className="group grid gap-[1.5cqw] border-t border-ink/15 py-[5cqw] @2xl:grid-cols-[1fr_1.6fr] @2xl:gap-x-[3cqw] @2xl:py-[1.8cqw]">
+            <li className="group grid gap-[1.5cqw] border-t border-transparent py-[5cqw] @2xl:grid-cols-[1fr_1.6fr] @2xl:gap-x-[3cqw] @2xl:border-ink/15 @2xl:py-[1.8cqw]">
               <div>
                 <h3 className="t-h3 transition-transform duration-300 group-hover:translate-x-1">{e.company}</h3>
                 <p className="t-body mt-[1cqw] font-medium @2xl:mt-[0.4cqw]">{e.role}</p>

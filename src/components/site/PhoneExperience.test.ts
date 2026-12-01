@@ -23,11 +23,11 @@ describe("getStaticHalfGeometry", () => {
     });
   });
 
-  it("preserves the stacked mobile half geometry", () => {
+  it("overlaps the stacked mobile half by one pixel without shifting its screen content", () => {
     expect(getStaticHalfGeometry(false, 354, 694)).toEqual({
       width: 354,
-      height: 347,
-      contentOffset: { left: 0, top: -336 },
+      height: 348,
+      contentOffset: { left: 0, top: -335 },
     });
   });
 });

@@ -12,7 +12,7 @@ import { Skills } from "./Skills";
 import { Moments } from "./Moments";
 import { ContactCTA } from "./ContactCTA";
 import { Testimonials } from "./Testimonials";
-import type { TestimonialTransition } from "@/data/testimonials";
+import type { TestimonialShuffle } from "@/data/testimonials";
 
 type Props = {
   y: MotionValue<number>;
@@ -20,10 +20,13 @@ type Props = {
   screenH: number;
   onNav: (id: NavId) => void;
   testimonialIndex: number;
-  testimonialTransition: TestimonialTransition | null;
-  testimonialDragX: MotionValue<number>;
+  testimonialShuffle: TestimonialShuffle | null;
   onTestimonialIndexChange: (index: number) => void;
-  onTestimonialTransitionComplete: (id: number) => void;
+  onTestimonialShuffleSettled: (id: number) => void;
+  testimonialManuallyPaused: boolean;
+  onTestimonialManualPauseChange: (paused: boolean) => void;
+  testimonialInteractionPaused: boolean;
+  onTestimonialInteractionChange: (copy: "primary" | "mirror", type: "hover" | "focus", value: boolean) => void;
   ariaHidden?: boolean;
 };
 
@@ -64,7 +67,7 @@ function useMirror(ariaHidden?: boolean) {
   return mirrorRef;
 }
 
-export const ScreenContent = forwardRef<HTMLDivElement, Props>(function ScreenContent({ y, width, screenH, onNav, testimonialIndex, testimonialTransition, testimonialDragX, onTestimonialIndexChange, onTestimonialTransitionComplete, ariaHidden }, ref) {
+export const ScreenContent = forwardRef<HTMLDivElement, Props>(function ScreenContent({ y, width, screenH, onNav, testimonialIndex, testimonialShuffle, onTestimonialIndexChange, onTestimonialShuffleSettled, testimonialManuallyPaused, onTestimonialManualPauseChange, testimonialInteractionPaused, onTestimonialInteractionChange, ariaHidden }, ref) {
   const mirrorRef = useMirror(ariaHidden);
   return (
     <ScreenCtx.Provider value={{ y, screenH }}>
@@ -72,7 +75,7 @@ export const ScreenContent = forwardRef<HTMLDivElement, Props>(function ScreenCo
       <Hero onNav={onNav} height={screenH} {...(ariaHidden ? { ariaHidden: true } : {})} />
       <Services onNav={onNav} />
       <SelectedWork height={screenH * 0.92} />
-      <Testimonials currentIndex={testimonialIndex} transition={testimonialTransition} dragX={testimonialDragX} onIndexChange={onTestimonialIndexChange} {...(ariaHidden ? {} : { onTransitionComplete: onTestimonialTransitionComplete })} />
+      <Testimonials currentIndex={testimonialIndex} shuffle={testimonialShuffle} onIndexChange={onTestimonialIndexChange} onShuffleSettled={onTestimonialShuffleSettled} manuallyPaused={testimonialManuallyPaused} onManualPauseChange={onTestimonialManualPauseChange} interactionPaused={testimonialInteractionPaused} onInteractionChange={onTestimonialInteractionChange} {...(ariaHidden === undefined ? {} : { ariaHidden })} />
       <About />
       <Experience />
       <Moments />
